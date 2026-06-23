@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KasirKu — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface2: #F7F7F6;
+    --border: #E7E5E1;
+    --border2: #D8D5CF;
+    --text: #14130F;
+    --muted: #7A776E;
+    --muted2: #9C9990;
+    --accent: #14130F;
+    --accent-inv: #FFFFFF;
+    --green: #1F7A4D;
+    --green-bg: #EAF4EE;
+    --red: #B3402E;
+    --red-bg: #FBEDE9;
+    --blue: #2A5C8A;
+    --blue-bg: #EAF1F7;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --radius: 10px;
+    --radius-sm: 7px;
+  }
+  html[data-theme="dark"] {
+    --bg: #0B0B0A;
+    --surface: #131211;
+    --surface2: #1A1917;
+    --border: #2A2925;
+    --border2: #3A3833;
+    --text: #F2F1EC;
+    --muted: #9A968C;
+    --muted2: #6E6B62;
+    --accent: #F2F1EC;
+    --accent-inv: #0B0B0A;
+    --green: #5FBE8B;
+    --green-bg: #102016;
+    --red: #E08372;
+    --red-bg: #271512;
+    --blue: #7DAAD1;
+    --blue-bg: #101A22;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--text); color: var(--bg); }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    height: 58px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+  }
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .logo .dot { color: var(--green); }
+  .logo span.sub { color: var(--muted2); font-weight: 400; font-size: 12px; font-family: var(--font-body); }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+  .sync-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .sync-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+  .sync-dot.live { animation: pulse 2s infinite; }
+  .sync-dot.error { background: var(--red); }
+  .sync-dot.loading { background: var(--muted2); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  .icon-btn {
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface2); border-color: var(--border2); }
+
+  .setup-btn {
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: background 0.15s;
+  }
+  .setup-btn:hover { background: var(--surface2); }
+
+  /* MAIN */
+  .main { padding: 32px 28px; max-width: 1360px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    margin-bottom: 14px;
+    margin-top: 36px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* METRIC CARDS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .metric-card {
+    background: var(--bg);
+    padding: 20px 22px;
+  }
+  .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .metric-value {
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .metric-value.sm { font-size: 18px; }
+  .metric-sub { font-size: 12px; color: var(--muted2); margin-top: 7px; }
+
+  /* GRID LAYOUTS */
+  .charts-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .charts-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .card-sub { font-size: 12px; color: var(--muted2); margin-top: 3px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* MENU BARS */
+  .menu-list { display: flex; flex-direction: column; gap: 11px; }
+  .menu-item { display: flex; align-items: center; gap: 12px; }
+  .menu-rank { font-size: 11px; color: var(--muted2); width: 14px; text-align: right; flex-shrink: 0; font-family: var(--font-display); }
+  .menu-name { font-size: 13px; color: var(--text); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-bar-wrap { width: 96px; height: 4px; background: var(--surface2); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+  .menu-bar { height: 100%; border-radius: 3px; background: var(--text); transition: width 0.5s ease; }
+  .menu-num { font-size: 12px; color: var(--muted); width: 24px; text-align: right; flex-shrink: 0; }
+
+  /* CRM TABLE */
+  .crm-table { width: 100%; border-collapse: collapse; }
+  .crm-table th {
+    font-size: 11px; font-weight: 500; color: var(--muted2);
+    text-align: left; padding: 0 0 10px 0;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .crm-table th:last-child, .crm-table td:last-child { text-align: right; }
+  .crm-table td { padding: 11px 0; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .crm-table tr:last-child td { border-bottom: none; }
+  .avatar-sm {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; flex-shrink: 0;
+    margin-right: 9px; vertical-align: middle;
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .tier-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; border: 1px solid var(--border); color: var(--muted); }
+  .tier-gold { color: var(--text); border-color: var(--text); }
+
+  /* STOK STATUS */
+  .stok-list { display: flex; flex-direction: column; gap: 7px; }
+  .stok-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-size: 12px; gap: 10px;
+  }
+  .stok-name { flex: 1; color: var(--text); }
+  .stok-qty { color: var(--muted2); min-width: 70px; text-align: right; font-size: 11.5px; }
+  .stok-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; min-width: 68px; text-align: center; border: 1px solid; }
+  .stok-restock { color: var(--red); border-color: var(--red); background: var(--red-bg); }
+  .stok-ok { color: var(--green); border-color: var(--green); background: var(--green-bg); }
+  .stok-over { color: var(--blue); border-color: var(--blue); background: var(--blue-bg); }
+
+  /* PAYMENT */
+  .pay-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .pay-row { display: flex; align-items: center; gap: 10px; }
+  .pay-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .pay-label { flex: 1; font-size: 13px; }
+  .pay-pct { font-size: 13px; font-weight: 600; font-family: var(--font-display); }
+  .pay-count { font-size: 11px; color: var(--muted2); width: 32px; text-align: right; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(20,19,15,0.5);
+    backdrop-filter: blur(2px);
+    z-index: 200; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  html[data-theme="dark"] .modal-overlay { background: rgba(0,0,0,0.6); }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 520px;
+    max-width: 100%;
+  }
+  .modal h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .modal > p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+  .steps { margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .step { display: flex; gap: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .step-num {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; color: var(--text);
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step strong { color: var(--text); font-weight: 600; }
+  .modal label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; font-weight: 500; }
+  .modal input {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    padding: 10px 14px; color: var(--text); font-size: 13px;
+    font-family: var(--font-body); margin-bottom: 14px;
+    outline: none; transition: border-color 0.15s;
+  }
+  .modal input:focus { border-color: var(--text); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 6px; }
+  .btn-primary {
+    flex: 1; padding: 11px; border-radius: var(--radius-sm);
+    background: var(--accent); color: var(--accent-inv); font-weight: 600;
+    border: none; cursor: pointer; font-family: var(--font-body);
+    font-size: 13.5px; transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-ghost {
+    padding: 11px 18px; border-radius: var(--radius-sm);
+    background: none; color: var(--muted);
+    border: 1px solid var(--border2); cursor: pointer;
+    font-family: var(--font-body); font-size: 13.5px;
+  }
+  .btn-ghost:hover { color: var(--text); background: var(--surface2); }
+  .url-warning {
+    font-size: 11.5px; color: var(--red); margin-top: -10px; margin-bottom: 14px;
+    display: none; line-height: 1.5;
+  }
+  .url-warning.show { display: block; }
+
+  /* SKELETON */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 5px; height: 18px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* EMPTY/ERROR */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 36px 20px; text-align: center; color: var(--muted); gap: 8px;
+  }
+  .empty-icon { font-size: 26px; opacity: 0.5; margin-bottom: 4px; }
+  .empty-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .empty-sub { font-size: 12px; line-height: 1.6; color: var(--muted); max-width: 320px; }
+  .empty-btn {
+    margin-top: 10px; font-size: 12px; padding: 7px 16px;
+    border-radius: 20px; border: 1px solid var(--border2);
+    background: none; color: var(--text); cursor: pointer;
+    font-family: var(--font-body);
+  }
+  .empty-btn:hover { background: var(--surface2); }
+
+  @media (max-width: 1100px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .charts-row-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 680px) {
+    .main { padding: 20px 16px; }
+    .topbar { padding: 0 16px; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .charts-row-3 { grid-template-columns: 1fr; }
+    .metric-value { font-size: 20px; }
+    .sync-status span#syncText { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sync-dot, .skeleton { animation: none; }
+    .menu-bar { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">KasirKu<span class="dot">.</span><span class="sub">dashboard</span></div>
+  <div class="topbar-right">
+    <div class="sync-status">
+      <div class="sync-dot loading" id="syncDot"></div>
+      <span id="syncText">Menghubungkan...</span>
+    </div>
+    <button class="icon-btn" id="themeToggle" title="Ganti tema" aria-label="Ganti tema gelap/terang">◐</button>
+    <button class="setup-btn" id="setupBtn">Hubungkan Sheet</button>
+  </div>
+</header>
+
+<main class="main">
+
+  <div class="section-label">Ringkasan</div>
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total Pendapatan</div>
+      <div class="metric-value" id="mRevenue"><div class="skeleton" style="width:110px"></div></div>
+      <div class="metric-sub" id="mRevenueSub">&nbsp;</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Transaksi</div>
+      <div class="metric-value" id="mTrx"><div class="skeleton" style="width:50px"></div></div>
+      <div class="metric-sub" id="mTrxSub">&nbsp;</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Pelanggan Unik</div>
+      <div class="metric-value" id="mCust"><div class="skeleton" style="width:40px"></div></div>
+      <div class="metric-sub" id="mCustSub">&nbsp;</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Menu Terlaris</div>
+      <div class="metric-value sm" id="mTop"><div class="skeleton" style="width:90px"></div></div>
+      <div class="metric-sub" id="mTopSub">&nbsp;</div>
+    </div>
+  </div>
+
+  <div class="section-label">Performa Penjualan</div>
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Revenue per Menu</div>
+          <div class="card-sub">Kontribusi pendapatan tiap produk</div>
+        </div>
+        <div class="chip" id="totalItemsChip">—</div>
+      </div>
+      <div style="position:relative;height:270px;">
+        <canvas id="revenueChart" role="img" aria-label="Bar chart revenue per menu"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Menu Terlaris</div>
+          <div class="card-sub">Berdasarkan jumlah terjual</div>
+        </div>
+      </div>
+      <div class="menu-list" id="menuList">
+        <div class="skeleton" style="margin-bottom:8px"></div>
+        <div class="skeleton" style="margin-bottom:8px;width:80%"></div>
+        <div class="skeleton" style="width:65%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Pelanggan & Pembayaran</div>
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">CRM Pelanggan</div>
+          <div class="card-sub">Diurutkan berdasarkan total belanja</div>
+        </div>
+        <div class="chip" id="totalCustChip">—</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="crm-table">
+          <thead>
+            <tr><th>Pelanggan</th><th>Tier</th><th>Kunjungan</th><th>Favorit</th><th>Belanja</th></tr>
+          </thead>
+          <tbody id="crmBody">
+            <tr><td colspan="5"><div class="skeleton" style="margin:6px 0"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Metode Pembayaran</div>
+          <div class="card-sub">Distribusi per jenis pembayaran</div>
+        </div>
+      </div>
+      <div style="position:relative;height:150px;margin-bottom:16px;">
+        <canvas id="payChart" role="img" aria-label="Donut chart metode pembayaran"></canvas>
+      </div>
+      <div class="pay-list" id="payList"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Status Stok Bahan Baku</div>
+  <div class="charts-row-3">
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Perlu Restock</div><div class="card-sub">Segera hubungi supplier</div></div></div>
+      <div class="stok-list" id="stokRestock"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Stok Aman</div><div class="card-sub">Stabil, tidak perlu aksi</div></div></div>
+      <div class="stok-list" id="stokOk"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Overstock</div><div class="card-sub">Kurangi pembelian berikutnya</div></div></div>
+      <div class="stok-list" id="stokOver"></div>
+    </div>
+  </div>
+
+  <div style="height:30px"></div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>Hubungkan Google Sheets</h2>
+    <p>Dashboard akan mengambil data secara otomatis setiap 30 detik. Tempel link Google Sheets apa adanya — sistem akan menyesuaikan formatnya sendiri.</p>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span>Buka spreadsheet kasir kamu di Google Sheets.</div>
+      <div class="step"><span class="step-num">2</span>Klik <strong>Share</strong> (kanan atas) → ubah akses jadi <strong>"Anyone with the link"</strong> → pilih <strong>Viewer</strong>.</div>
+      <div class="step"><span class="step-num">3</span>Buka tab sheet data transaksi, lalu copy link dari address bar — termasuk bagian <strong>#gid=...</strong> di belakangnya.</div>
+      <div class="step"><span class="step-num">4</span>Tempel link tersebut di bawah ini.</div>
+    </div>
+    <label>Link Google Sheets — Data Transaksi</label>
+    <input type="text" id="sheetUrlInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=..." />
+    <div class="url-warning" id="urlWarning1"></div>
+
+    <label>Link Google Sheets — Sheet Restock (opsional)</label>
+    <input type="text" id="restockUrlInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=..." />
+    <div style="font-size:11px;color:var(--muted2);margin-top:-12px;margin-bottom:14px;">Buka tab "Restock" di spreadsheet kamu dulu, baru copy link dari address bar — supaya gid-nya menunjuk ke tab yang benar.</div>
+    <div class="url-warning" id="urlWarning2"></div>
+
+    <div class="modal-btns">
+      <button class="btn-ghost" id="modalCancelBtn">Batal</button>
+      <button class="btn-primary" id="modalSaveBtn">Simpan & Hubungkan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// THEME
+// ============================================================
+function initTheme() {
+  const saved = localStorage.getItem('kasirku_theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  updateThemeIcon(theme);
+}
+function updateThemeIcon(theme) {
+  document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀' : '☾';
+}
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('kasirku_theme', next);
+  updateThemeIcon(next);
+  if (lastRenderedData) renderDashboard(lastRenderedData);
+});
+initTheme();
+
+// ============================================================
+// CONFIG & STATE
+// ============================================================
+const REFRESH_INTERVAL = 30000;
+let sheetUrlRaw = localStorage.getItem('kasirku_sheet_url_raw') || '';
+let restockUrlRaw = localStorage.getItem('kasirku_restock_url_raw') || '';
+let revenueChartInstance = null;
+let payChartInstance = null;
+let refreshTimer = null;
+let lastRenderedData = null;
+
+// ============================================================
+// URL NORMALIZATION
+// Accepts any Google Sheets URL shape (edit, edit#gid=, pubhtml, already-csv)
+// and converts to a working CSV export URL.
+// ============================================================
+function extractSheetId(url) {
+  const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return m ? m[1] : null;
+}
+function extractGid(url) {
+  const m = url.match(/[?#&]gid=(\d+)/);
+  return m ? m[1] : '0';
+}
+function toCsvUrl(rawUrl) {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  const idFromExport = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  // Already a properly formed export URL
+  if (/\/export\?.*format=csv/.test(trimmed) && idFromExport) return trimmed;
+  const id = extractSheetId(trimmed);
+  if (!id) return null;
+  const gid = extractGid(trimmed);
+  return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
+}
+// Alternate Google-native endpoint, often more permissive with CORS than /export
+function toGvizUrl(rawUrl) {
+  const id = extractSheetId(rawUrl);
+  if (!id) return null;
+  const gid = extractGid(rawUrl);
+  return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}`;
+}
+function validateUrl(rawUrl) {
+  if (!rawUrl) return { ok: true, msg: '' };
+  const id = extractSheetId(rawUrl);
+  if (!id) return { ok: false, msg: 'Link tidak dikenali. Pastikan ini link Google Sheets yang valid (mengandung /spreadsheets/d/...).' };
+  return { ok: true, msg: '' };
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal() {
+  document.getElementById('sheetUrlInput').value = sheetUrlRaw;
+  document.getElementById('restockUrlInput').value = restockUrlRaw;
+  document.getElementById('urlWarning1').classList.remove('show');
+  document.getElementById('urlWarning2').classList.remove('show');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('setupBtn').addEventListener('click', openModal);
+document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+document.getElementById('modalSaveBtn').addEventListener('click', () => {
+  const s = document.getElementById('sheetUrlInput').value.trim();
+  const r = document.getElementById('restockUrlInput').value.trim();
+  const vs = validateUrl(s);
+  const vr = validateUrl(r);
+  const w1 = document.getElementById('urlWarning1');
+  const w2 = document.getElementById('urlWarning2');
+  w1.classList.remove('show'); w2.classList.remove('show');
+
+  if (!s) { w1.textContent = 'Masukkan link Google Sheets terlebih dahulu.'; w1.classList.add('show'); return; }
+  if (!vs.ok) { w1.textContent = vs.msg; w1.classList.add('show'); return; }
+  if (r && !vr.ok) { w2.textContent = vr.msg; w2.classList.add('show'); return; }
+
+  sheetUrlRaw = s;
+  restockUrlRaw = r;
+  localStorage.setItem('kasirku_sheet_url_raw', sheetUrlRaw);
+  localStorage.setItem('kasirku_restock_url_raw', restockUrlRaw);
+  closeModal();
+  fetchAllData();
+});
+
+// ============================================================
+// SYNC STATUS UI
+// ============================================================
+function setSyncStatus(state, text) {
+  const dot = document.getElementById('syncDot');
+  document.getElementById('syncText').textContent = text;
+  dot.className = 'sync-dot';
+  if (state === 'ok') dot.classList.add('live');
+  else if (state === 'error') dot.classList.add('error');
+  else dot.classList.add('loading');
+}
+
+// ============================================================
+// CSV PARSER
+// ============================================================
+function parseCSV(text) {
+  const lines = text.replace(/\r/g, '').trim().split('\n');
+  if (lines.length < 2) return [];
+  const splitLine = (line) => {
+    const vals = []; let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') { inQ = !inQ; continue; }
+      if (line[i] === ',' && !inQ) { vals.push(cur.trim()); cur = ''; }
+      else cur += line[i];
+    }
+    vals.push(cur.trim());
+    return vals;
+  };
+  const headers = splitLine(lines[0]);
+  return lines.slice(1).map(line => {
+    const vals = splitLine(line);
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i] || '');
+    return obj;
+  }).filter(r => Object.values(r).some(v => v !== ''));
+}
+
+async function fetchWithTimeout(url, ms = 6000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    return res;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+function looksLikeCsv(text) {
+  if (!text) return false;
+  const head = text.trim().slice(0, 200).toLowerCase();
+  if (head.startsWith('<!doctype html') || head.startsWith('<html')) return false;
+  return true;
+}
+
+// Races all candidate URLs (direct + proxies) in parallel and returns the first valid CSV response.
+// Much faster than sequential attempts, since slow/hanging proxies no longer block the others.
+async function tryFetch(rawUrl, onProgress) {
+  const exportUrl = toCsvUrl(rawUrl);
+  const gvizUrl = toGvizUrl(rawUrl);
+  const candidateBaseUrls = [exportUrl, gvizUrl].filter(Boolean);
+
+  const attempts = [];
+  candidateBaseUrls.forEach(url => {
+    attempts.push({ url, label: 'langsung' });
+    attempts.push({ url: `https://corsproxy.io/?url=${encodeURIComponent(url)}`, label: 'proxy 1' });
+    attempts.push({ url: `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, label: 'proxy 2' });
+  });
+
+  let settledCount = 0;
+  const errors = [];
+
+  const racers = attempts.map(({ url, label }) =>
+    fetchWithTimeout(url, 7000)
+      .then(async res => {
+        settledCount++;
+        if (onProgress) onProgress(settledCount, attempts.length);
+        if (!res.ok) { errors.push(`${label}: HTTP ${res.status}`); throw new Error('skip'); }
+        const text = await res.text();
+        if (!looksLikeCsv(text)) { errors.push(`${label}: bukan CSV`); throw new Error('skip'); }
+        return text;
+      })
+      .catch(e => {
+        settledCount++;
+        if (onProgress) onProgress(settledCount, attempts.length);
+        if (e.message !== 'skip') errors.push(`${label}: ${e.message || 'gagal'}`);
+        throw e;
+      })
+  );
+
+  try {
+    // Promise.any resolves as soon as ONE succeeds; ignores failures from the rest.
+    const result = await Promise.any(racers);
+    return result;
+  } catch (aggregateError) {
+    const err = new Error('NOT_ACCESSIBLE');
+    err.detail = errors.length ? errors.join(' · ') : 'Semua percobaan gagal tanpa detail.';
+    throw err;
+  }
+}
+
+async function fetchAllData() {
+  if (!sheetUrlRaw) {
+    setSyncStatus('error', 'Belum terhubung');
+    showNotConnected();
+    return;
+  }
+  setSyncStatus('loading', 'Memuat data...');
+  const sanityCheck = toCsvUrl(sheetUrlRaw);
+  if (!sanityCheck) {
+    setSyncStatus('error', 'Link tidak valid');
+    showError('Link Google Sheets tidak dikenali. Periksa kembali di pengaturan.');
+    return;
+  }
+
+  // Creates a fresh timeout promise per call — never reuse one Promise across multiple races,
+  // since a single setTimeout can only fire once and reusing it caused cross-talk between
+  // the main sheet fetch and the restock sheet fetch.
+  const makeTimeout = (ms, msg) => new Promise((_, reject) =>
+    setTimeout(() => reject(Object.assign(new Error('NOT_ACCESSIBLE'), { detail: msg })), ms)
+  );
+
+  try {
+    const csvText = await Promise.race([
+      tryFetch(sheetUrlRaw, (done, total) => setSyncStatus('loading', `Memuat data... (${done}/${total})`)),
+      makeTimeout(15000, 'Waktu tunggu data utama habis (15 detik).'),
+    ]);
+    const rows = parseCSV(csvText);
+    if (rows.length === 0) throw new Error('EMPTY');
+
+    lastRenderedData = rows;
+    renderDashboard(rows);
+
+    // Restock fetch is best-effort: any failure here must NEVER bubble up and overwrite
+    // the dashboard we just successfully rendered above.
+    if (restockUrlRaw) {
+      try {
+        const restockText = await Promise.race([
+          tryFetch(restockUrlRaw),
+          makeTimeout(15000, 'Waktu tunggu data restock habis (15 detik).'),
+        ]);
+        const restockRows = parseCSV(restockText);
+        renderStokFromSheet(restockRows);
+      } catch (e) {
+        renderStokFallback();
+      }
+    } else {
+      renderStokFallback();
+    }
+
+    const now = new Date();
+    setSyncStatus('ok', `Live · ${now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', second:'2-digit'})}`);
+  } catch (err) {
+    setSyncStatus('error', 'Gagal terhubung');
+    if (err.message === 'NOT_ACCESSIBLE') {
+      showError(`Sheet tidak bisa diakses dari dashboard ini setelah mencoba beberapa cara. Detail teknis: ${err.detail || 'tidak ada respons valid'}.<br><br>Coba: (1) pastikan akses sheet "Anyone with the link – Viewer", (2) tunggu beberapa menit lalu klik tombol refresh — kemungkinan layanan proxy sedang sibuk, (3) coba "Publish to web" sebagai alternatif: File → Share → Publish to web → pilih sheet → CSV.`);
+    } else if (err.message === 'EMPTY') {
+      showError('Sheet berhasil diakses tapi datanya kosong. Pastikan tab/gid yang ditautkan benar berisi data transaksi.');
+    } else {
+      showError('Terjadi kesalahan saat memuat data. Coba periksa kembali link sheet kamu.');
+    }
+    console.error(err);
+  }
+}
+
+// ============================================================
+// RENDER DASHBOARD
+// ============================================================
+function getCSSVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+// Explicit color tokens per theme — avoids relying on getComputedStyle timing,
+// which can read stale values right after a theme switch in some browsers.
+function getThemeColors() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return isDark
+    ? {
+        text: '#F2F1EC', muted: '#9A968C', border: '#2A2925', bg: '#0B0B0A',
+        // Muted-but-distinct jewel tones, calibrated for contrast on near-black backgrounds.
+        barColors: ['#7DAAD1', '#5FBE8B', '#E0A85F', '#C98BC9', '#E08372', '#7FC4C4', '#D4C25F', '#9B97E0', '#5FA8E0', '#D17DA8', '#8FBE6B'],
+      }
+    : {
+        text: '#14130F', muted: '#7A776E', border: '#E7E5E1', bg: '#FFFFFF',
+        // Same hue family, deepened for contrast on white backgrounds.
+        barColors: ['#2A5C8A', '#1F7A4D', '#B3742E', '#8A3D8A', '#B3402E', '#2E8A8A', '#9A8A1F', '#5C53B3', '#1F6FB3', '#B3306E', '#4D8A2E'],
+      };
+}
+
+function renderDashboard(rows) {
+  // Exact header match first (case-insensitive), then fall back to "contains" matching.
+  // This avoids false positives like 'harga' matching inside 'Total Harga' when 'Harga Satuan' was meant.
+  const getField = (row, ...keys) => {
+    const rowKeys = Object.keys(row);
+    for (const k of keys) {
+      const exact = rowKeys.find(h => h.toLowerCase().trim() === k.toLowerCase().trim());
+      if (exact && row[exact] !== '') return row[exact];
+    }
+    for (const k of keys) {
+      const found = rowKeys.find(h => h.toLowerCase().includes(k.toLowerCase()));
+      if (found && row[found] !== '') return row[found];
+    }
+    return '';
+  };
+
+  // Parses Indonesian Rupiah formatted numbers like "Rp16.000" or "16.000" or "16000" -> 16000
+  const parseRupiah = (val) => {
+    if (!val) return 0;
+    const cleaned = String(val).replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(cleaned);
+    return isNaN(n) ? 0 : n;
+  };
+
+  const data = rows.map(r => ({
+    tanggal: getField(r, 'Tanggal', 'date'),
+    nama: getField(r, 'Nama Pelanggan', 'pelanggan', 'nama', 'customer'),
+    menu: getField(r, 'Item Pesanan', 'item pesanan', 'item', 'menu', 'produk'),
+    jumlah: parseRupiah(getField(r, 'Jumlah', 'qty', 'kuantitas')) || 1,
+    harga: parseRupiah(getField(r, 'Harga Satuan', 'harga satuan', 'price')),
+    total: parseRupiah(getField(r, 'Total Harga', 'total harga', 'subtotal')),
+    bayar: getField(r, 'Metode Bayar', 'metode bayar', 'bayar', 'payment'),
+    temp: getField(r, 'Temp'),
+    sugar: getField(r, 'Sugar'),
+    ice: getField(r, 'Ice'),
+    bahan: getField(r, 'Bahan Yang Digunakan', 'bahan digunakan', 'bahan'),
+  })).filter(r => r.menu);
+
+  console.log('[KasirKu] Header asli dari sheet:', rows[0] ? Object.keys(rows[0]) : 'tidak ada baris');
+  console.log('[KasirKu] Baris ter-parse (5 pertama):', data.slice(0, 5));
+
+  if (data.length === 0) {
+    showError('Sheet berhasil terhubung, tapi kolom tidak dikenali. Pastikan ada kolom seperti: Nama Pelanggan, Item Pesanan, Jumlah, Harga Satuan, Total Harga, Metode Bayar.');
+    return;
+  }
+
+  const totalRevenue = data.reduce((s, r) => s + (r.total || r.harga * r.jumlah), 0);
+  const totalTrx = data.length;
+  const uniqueCustomers = new Set(data.map(r => r.nama.toLowerCase()).filter(Boolean)).size;
+
+  const menuCount = {};
+  data.forEach(r => { menuCount[r.menu] = (menuCount[r.menu] || 0) + r.jumlah; });
+  const topMenu = Object.entries(menuCount).sort((a,b) => b[1]-a[1])[0];
+
+  document.getElementById('mRevenue').textContent = 'Rp ' + Math.round(totalRevenue).toLocaleString('id-ID');
+  document.getElementById('mRevenueSub').textContent = `Dari ${totalTrx} baris transaksi`;
+  document.getElementById('mTrx').textContent = totalTrx;
+  document.getElementById('mTrxSub').textContent = 'Item order tercatat';
+  document.getElementById('mCust').textContent = uniqueCustomers;
+  document.getElementById('mCustSub').textContent = 'Nama unik di database';
+  document.getElementById('mTop').textContent = topMenu ? topMenu[0] : '—';
+  document.getElementById('mTopSub').textContent = topMenu ? `${topMenu[1]}× terjual` : '';
+
+  const menuRevenue = {};
+  data.forEach(r => { menuRevenue[r.menu] = (menuRevenue[r.menu] || 0) + (r.total || r.harga * r.jumlah); });
+  const menuRevSorted = Object.entries(menuRevenue).sort((a,b) => b[1]-a[1]);
+  document.getElementById('totalItemsChip').textContent = menuRevSorted.length + ' menu';
+
+  const theme = getThemeColors();
+  const textColor = theme.text;
+  const mutedColor = theme.muted;
+  const gridColor = theme.border;
+
+  if (revenueChartInstance) revenueChartInstance.destroy();
+  revenueChartInstance = new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: menuRevSorted.map(m => m[0]),
+      datasets: [{
+        data: menuRevSorted.map(m => m[1]),
+        backgroundColor: menuRevSorted.map((_, i) => theme.barColors[i % theme.barColors.length]),
+        borderRadius: 3,
+        maxBarThickness: 34,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: textColor, titleColor: theme.bg, bodyColor: theme.bg,
+          padding: 8, displayColors: false,
+          callbacks: { label: ctx => 'Rp ' + Math.round(ctx.raw).toLocaleString('id-ID') }
+        }
+      },
+      scales: {
+        x: { ticks: { color: mutedColor, font: { size: 11, family: 'Inter' }, autoSkip: false, maxRotation: 35 }, grid: { display: false }, border: { color: gridColor } },
+        y: { ticks: { color: mutedColor, font: { size: 11, family: 'Inter' }, callback: v => v>=1000 ? (v/1000).toFixed(0)+'rb' : v }, grid: { color: gridColor }, border: { display: false } }
+      }
+    }
+  });
+
+  const maxSold = topMenu ? topMenu[1] : 1;
+  document.getElementById('menuList').innerHTML = Object.entries(menuCount)
+    .sort((a,b) => b[1]-a[1]).slice(0, 10)
+    .map(([name, count], i) => `
+      <div class="menu-item">
+        <span class="menu-rank">${i+1}</span>
+        <span class="menu-name">${name}</span>
+        <div class="menu-bar-wrap"><div class="menu-bar" style="width:${Math.round(count/maxSold*100)}%;background:${theme.barColors[i % theme.barColors.length]}"></div></div>
+        <span class="menu-num">${count}</span>
+      </div>`).join('');
+
+  const custData = {};
+  data.forEach(r => {
+    const name = r.nama || 'Anonim';
+    if (!custData[name]) custData[name] = { visits: 0, spend: 0, menus: {} };
+    custData[name].visits++;
+    custData[name].spend += r.total || r.harga * r.jumlah;
+    custData[name].menus[r.menu] = (custData[name].menus[r.menu] || 0) + r.jumlah;
+  });
+  const custSorted = Object.entries(custData).sort((a,b) => b[1].spend - a[1].spend);
+  document.getElementById('totalCustChip').textContent = custSorted.length + ' pelanggan';
+
+  const getTier = (spend, visits) => spend >= 150000 || visits >= 6 ? 'Gold' : spend >= 60000 || visits >= 2 ? 'Silver' : 'Bronze';
+
+  document.getElementById('crmBody').innerHTML = custSorted.slice(0, 12).map(([name, d]) => {
+    const tier = getTier(d.spend, d.visits);
+    const favMenu = Object.entries(d.menus).sort((a,b)=>b[1]-a[1])[0];
+    const initials = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return `<tr>
+      <td><span class="avatar-sm">${initials}</span>${name}</td>
+      <td><span class="tier-badge ${tier==='Gold'?'tier-gold':''}">${tier}</span></td>
+      <td style="color:var(--muted)">${d.visits}×</td>
+      <td style="color:var(--muted);font-size:12px">${favMenu ? favMenu[0] : '—'}</td>
+      <td style="font-weight:600;font-family:var(--font-display)">Rp ${Math.round(d.spend).toLocaleString('id-ID')}</td>
+    </tr>`;
+  }).join('');
+
+  const payCount = {};
+  data.forEach(r => { if (r.bayar) payCount[r.bayar] = (payCount[r.bayar] || 0) + 1; });
+  const payEntries = Object.entries(payCount).sort((a,b) => b[1]-a[1]);
+  const payShades = theme.barColors;
+  const payTotal = payEntries.reduce((s,[,c]) => s+c, 0);
+
+  if (payChartInstance) payChartInstance.destroy();
+  payChartInstance = new Chart(document.getElementById('payChart'), {
+    type: 'doughnut',
+    data: { labels: payEntries.map(([l]) => l), datasets: [{ data: payEntries.map(([,c]) => c), backgroundColor: payShades.slice(0,payEntries.length), borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: textColor, titleColor: theme.bg, bodyColor: theme.bg, padding: 8, displayColors: false, callbacks: { label: ctx => `${ctx.label}: ${ctx.raw}×` } }
+      }
+    }
+  });
+
+  document.getElementById('payList').innerHTML = payEntries.map(([label, count], i) => `
+    <div class="pay-row">
+      <div class="pay-dot" style="background:${payShades[i%payShades.length]}"></div>
+      <span class="pay-label">${label}</span>
+      <span class="pay-pct">${Math.round(count/payTotal*100)}%</span>
+      <span class="pay-count">${count}×</span>
+    </div>`).join('');
+}
+
+// ============================================================
+// STOK
+// ============================================================
+function renderStokFromSheet(rows) {
+  const getCol = (row, ...keys) => {
+    const rowKeys = Object.keys(row);
+    for (const k of keys) {
+      const exact = rowKeys.find(h => h.toLowerCase().trim() === k.toLowerCase().trim());
+      if (exact && row[exact] !== '') return row[exact];
+    }
+    for (const k of keys) {
+      const found = rowKeys.find(h => h.toLowerCase().includes(k.toLowerCase()));
+      if (found && row[found] !== '') return row[found];
+    }
+    return '';
+  };
+
+  const restockItems = [], okItems = [], overItems = [];
+  rows.forEach(r => {
+    const nama = getCol(r, 'Bahan');
+    const qtyRaw = getCol(r, 'Total Restock Disarankan', 'total restock', 'restock');
+    const satuan = getCol(r, 'Satuan');
+    const rek = getCol(r, 'Rekomendasi').toLowerCase();
+    if (!nama) return;
+
+    const qtyNum = parseFloat(String(qtyRaw).replace(',', '.')) || 0;
+    const item = { nama, qty: Math.abs(qtyNum).toLocaleString('id-ID') + ' ' + satuan };
+
+    if (rek.includes('overstock')) overItems.push(item);
+    else if (rek.includes('restock')) restockItems.push(item);
+    else okItems.push({ nama, qty: 'Stok cukup' });
+  });
+  renderStokLists(restockItems, okItems, overItems);
+}
+
+function renderStokFallback() {
+  renderStokLists(
+    [
+      { nama: 'Bubuk Matcha', qty: '240 gram' }, { nama: 'Sirup Vanilla', qty: '100 ml' },
+      { nama: 'Bubuk Milo', qty: '120 gram' }, { nama: 'Gula Aren Cair', qty: '130 ml' },
+      { nama: 'Sirup Lemon', qty: '20 ml' }, { nama: 'Irisan Lemon', qty: '1 buah' },
+      { nama: 'Whipped Cream', qty: '50 gram' },
+    ],
+    [{ nama: 'Bubuk Cokelat', qty: 'Stok cukup' }],
+    [
+      { nama: 'Susu Full Cream', qty: '37.390 ml' }, { nama: 'Es Batu', qty: '34.700 gram' },
+      { nama: 'Air Panas', qty: '16.960 ml' }, { nama: 'Gula Cair', qty: '5.280 ml' },
+      { nama: 'Espresso', qty: '2.580 ml' }, { nama: 'Foam Susu', qty: '620 ml' },
+      { nama: 'Teh Hitam', qty: '840 ml' },
+    ]
+  );
+}
+
+function renderStokLists(restock, ok, over) {
+  const render = (items, cls, label) => items.length === 0
+    ? '<div style="color:var(--muted2);font-size:12px;padding:6px 0">Tidak ada item</div>'
+    : items.map(it => `<div class="stok-item"><span class="stok-name">${it.nama}</span><span class="stok-qty">${it.qty}</span><span class="stok-badge ${cls}">${label}</span></div>`).join('');
+  document.getElementById('stokRestock').innerHTML = render(restock, 'stok-restock', 'Restock');
+  document.getElementById('stokOk').innerHTML = render(ok, 'stok-ok', 'Aman');
+  document.getElementById('stokOver').innerHTML = render(over, 'stok-over', 'Overstock');
+}
+
+// ============================================================
+// ERROR / EMPTY STATES
+// ============================================================
+function showNotConnected() {
+  const html = `<div class="empty-state">
+      <div class="empty-icon">○</div>
+      <div class="empty-title">Belum terhubung ke Google Sheets</div>
+      <div class="empty-sub">Hubungkan spreadsheet kasir kamu untuk menampilkan data secara realtime.</div>
+      <button class="empty-btn" onclick="document.getElementById('setupBtn').click()">Hubungkan Sekarang</button>
+    </div>`;
+  ['mRevenue','mTrx','mCust','mTop'].forEach(id => document.getElementById(id).innerHTML = '—');
+  ['mRevenueSub','mTrxSub','mCustSub','mTopSub'].forEach(id => document.getElementById(id).textContent = '');
+  document.getElementById('menuList').innerHTML = html;
+  document.getElementById('crmBody').innerHTML = `<tr><td colspan="5">${html}</td></tr>`;
+  document.getElementById('payList').innerHTML = '';
+  renderStokFallback();
+}
+
+function showError(msg) {
+  const html = `<div class="empty-state">
+      <div class="empty-icon">!</div>
+      <div class="empty-title">Gagal memuat data</div>
+      <div class="empty-sub" style="max-width:420px">${msg}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="empty-btn" onclick="fetchAllData()">Coba Lagi</button>
+        <button class="empty-btn" onclick="document.getElementById('setupBtn').click()">Periksa Pengaturan</button>
+      </div>
+    </div>`;
+  document.getElementById('menuList').innerHTML = html;
+}
+
+// ============================================================
+// AUTO REFRESH & INIT
+// ============================================================
+function startAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(fetchAllData, REFRESH_INTERVAL);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!sheetUrlRaw) {
+    setSyncStatus('error', 'Belum terhubung');
+    showNotConnected();
+    setTimeout(openModal, 700);
+  } else {
+    fetchAllData();
+  }
+  startAutoRefresh();
+});
+</script>
+</body>
+</html>
